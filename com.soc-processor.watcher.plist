@@ -7,8 +7,8 @@
 
     <key>ProgramArguments</key>
     <array>
-        <string>/opt/homebrew/bin/node</string>
-        <string>/Users/jon/Documents/Code/soc-processor/watch.js</string>
+        <string>/bin/bash</string>
+        <string>/Users/jon/Documents/Code/soc-processor/run.sh</string>
     </array>
 
     <key>WatchPaths</key>
