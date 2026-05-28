@@ -5,7 +5,7 @@ if [ -x /opt/homebrew/bin/node ]; then
 elif [ -x /usr/local/bin/node ]; then
   NODE=/usr/local/bin/node
 else
-  echo "soc-processor: node not found" >&2
+  echo "pi-voice-memo-processor: node not found" >&2
   exit 1
 fi
 exec "$NODE" "$(dirname "$0")/watch.js"

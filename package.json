@@ -1,7 +1,7 @@
 {
-  "name": "soc-processor",
+  "name": "pi-voice-memo-processor",
   "version": "1.0.0",
-  "description": "Voice Memos → Day One + OmniFocus pipeline",
+  "description": "Voice Memos \u2192 Day One + OmniFocus pipeline",
   "keywords": [],
   "author": "",
   "license": "ISC",

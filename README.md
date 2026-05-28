@@ -1,8 +1,22 @@
-# soc-processor
+# pi-voice-memo-processor
 
 Unattended pipeline: Voice Memos → Day One journal + OmniFocus inbox tasks.
 
-Voice Memos recordings sync automatically to the Mac. This pipeline watches for new `.m4a` files, transcribes them via OpenRouter, creates a lightly cleaned Day One entry, and adds any spoken action items to the OmniFocus inbox.
+Voice Memos recordings sync automatically to the Mac via iCloud. This pipeline watches for new `.m4a` files, transcribes them via OpenRouter, creates a lightly cleaned Day One entry for journal-worthy recordings, and adds any spoken action items to the OmniFocus inbox.
+
+---
+
+## How it works
+
+1. **Trigger** — a launchd `WatchPaths` agent fires whenever the Voice Memos recordings directory changes.
+2. **Readiness check** — waits for the file to finish downloading from iCloud and stabilise in size.
+3. **Transcription** — the raw audio is sent to OpenRouter (Gemini 2.5 Flash) and returned as a verbatim transcript.
+4. **Content guard** — recordings with fewer than 5 words are skipped silently.
+5. **Cleanup** — a second LLM pass removes filler words and transcription errors without restructuring the text.
+6. **Extraction** — the LLM decides whether the recording is journal-worthy and extracts any action items (title, context, proposed project, stated dates).
+7. **Day One** — if journal-worthy, a dated entry is created in the `Journal` journal via the `dayone` CLI with the cleaned transcript and a source footer.
+8. **OmniFocus** — each action item becomes an inbox task with context and a Day One deep link (or the full transcript if the recording wasn't journaled).
+9. **State** — every step is checkpointed. If the pipeline fails mid-run it resumes from where it left off on the next trigger or manual retry.
 
 ---
 
@@ -10,39 +24,82 @@ Voice Memos recordings sync automatically to the Mac. This pipeline watches for 
 
 - macOS (Intel or Apple Silicon)
 - Node.js ≥ 20
-- [`dayone` CLI](https://dayoneapp.com/guides/tips-and-tutorials/command-line-interface-cli/) installed (`brew install --cask day-one` installs it)
-- OmniFocus installed
-- OpenRouter API key (set via `OPENROUTER_API_KEY` env var)
+- Day One app + [`dayone` CLI](https://dayoneapp.com/guides/tips-and-tutorials/command-line-interface-cli/) — install the CLI once with:
+  ```bash
+  sudo bash /Applications/Day\ One.app/Contents/Resources/install_cli.sh
+  ```
+- OmniFocus
+- An [OpenRouter](https://openrouter.ai) account with ZDR enabled and an API key
 
 ---
 
 ## Install
 
+### 1. Clone and install dependencies
+
 ```bash
-cd ~/Documents/Code/soc-processor   # or wherever you cloned it
+cd ~/Documents/Code
+git clone <repo-url> pi-voice-memo-processor
+cd pi-voice-memo-processor
 npm install
+```
+
+### 2. Create config
+
+```bash
 cp config.example.json config.json
 chmod 600 config.json
 ```
 
-Edit `config.json` if you need to change any defaults (recordings path, models, etc.). The defaults work out of the box.
+The defaults work out of the box. Edit `config.json` only if you need to change the recordings path, journal name, or models.
 
-Set your OpenRouter API key. The easiest way is to add it to your shell profile:
+### 3. Set your OpenRouter API key
+
+Add it to your shell profile so it's available in all contexts:
 
 ```bash
 echo 'export OPENROUTER_API_KEY="sk-or-..."' >> ~/.zshrc
 source ~/.zshrc
 ```
 
-Or put it directly in the launchd plist (see below).
+Alternatively, set it directly in the launchd plist (step 4 below) — useful if you don't want it in your shell environment.
+
+### 4. Install the launchd watcher
+
+Open `com.pi-voice-memo-processor.watcher.plist` and replace `REPLACE_WITH_YOUR_KEY` with your actual OpenRouter API key (or delete the `EnvironmentVariables` dict entirely if you set the key in your shell profile).
+
+Then install:
+
+```bash
+cp com.pi-voice-memo-processor.watcher.plist ~/Library/LaunchAgents/
+launchctl load ~/Library/LaunchAgents/com.pi-voice-memo-processor.watcher.plist
+```
+
+Verify it loaded:
+
+```bash
+launchctl list | grep pi-voice-memo-processor
+```
+
+### 5. Grant OmniFocus automation permission
+
+The first time the pipeline tries to create an OmniFocus task, macOS will show a permission prompt — click **Allow**. If it doesn't appear automatically, trigger it manually:
+
+```bash
+osascript -e 'tell application "OmniFocus" to return name of default document'
+```
+
+Then grant access in **System Settings → Privacy & Security → Automation**.
 
 ---
 
 ## Usage
 
+The watcher runs automatically. These commands are for manual use and debugging:
+
 **Process a single file:**
 ```bash
-node process.js "/path/to/20260113 224610.m4a"
+node process.js "/Users/jon/Library/Group Containers/group.com.apple.VoiceMemos.shared/Recordings/20260113 224610.m4a"
 ```
 
 **Retry all failed or stuck entries:**
@@ -50,86 +107,66 @@ node process.js "/path/to/20260113 224610.m4a"
 node process.js --retry
 ```
 
-**Scan for new files manually (same as launchd triggers):**
+**Run the watcher scan manually (same logic launchd triggers):**
 ```bash
 node watch.js
 ```
 
+**Tail the log:**
+```bash
+tail -f /tmp/pi-voice-memo-processor.log
+```
+
 ---
 
-## Automatic watching (launchd)
+## Updating the launchd agent
 
-1. Edit `com.soc-processor.watcher.plist` and replace `REPLACE_WITH_YOUR_KEY` with your actual OpenRouter API key (or remove that key if you set `OPENROUTER_API_KEY` in your environment globally).
+After any change to the plist:
 
-2. Install the plist:
-   ```bash
-   cp com.soc-processor.watcher.plist ~/Library/LaunchAgents/
-   launchctl load ~/Library/LaunchAgents/com.soc-processor.watcher.plist
-   ```
-
-3. Verify it's loaded:
-   ```bash
-   launchctl list | grep soc-processor
-   ```
-
-4. **macOS Automation permission:** The first time `osascript` tries to control OmniFocus, macOS will show a permission dialog. Click Allow. If it never appears, trigger it manually:
-   ```bash
-   osascript -e 'tell application "OmniFocus" to return name of default document'
-   ```
-   Then grant permission in **System Settings → Privacy & Security → Automation**.
-
-**Logs:** `/tmp/soc-processor.log`
+```bash
+launchctl unload ~/Library/LaunchAgents/com.pi-voice-memo-processor.watcher.plist
+cp com.pi-voice-memo-processor.watcher.plist ~/Library/LaunchAgents/
+launchctl load ~/Library/LaunchAgents/com.pi-voice-memo-processor.watcher.plist
+```
 
 ---
 
 ## State file
 
-All processing state lives in `~/.pi/agent/soc-processor-state.json`. Each recording gets one entry:
+All processing state lives in `~/.pi/agent/pi-voice-memo-processor-state.json`. Each recording gets one entry keyed by filename:
 
 ```json
 {
   "20260113 224610.m4a": {
     "status": "complete",
     "recorded_at": "2026-01-13T22:46:10",
-    "dayone_id": "ABCD1234...",
-    "journaled": true,
     "raw_transcript": "...",
     "cleaned_transcript": "...",
-    "extraction": { "journal_worthy": true, "action_items": [...] }
+    "extraction": {
+      "journal_worthy": true,
+      "action_items": [
+        {
+          "title": "Call the accountant",
+          "context": "I need to call the accountant about the Q1 numbers.",
+          "proposed_project": "Finance",
+          "suggested_dates": "by end of week"
+        }
+      ]
+    },
+    "journaled": true,
+    "dayone_id": "ABCD1234..."
   }
 }
 ```
 
-Status progression: `processing → transcribed → cleaned → extracted → journaled → tasks_done → complete`
-
-A recording with `status: skipped` was empty/trivial. A `status: failed` entry has `failed_step` and `last_error` fields — fix the issue and run `node process.js --retry`.
-
----
-
-## Retrying failures
-
-If a recording fails mid-pipeline, it stays in `status: failed`. The pipeline resumes from where it left off — it will not re-transcribe, re-create Day One entries, or duplicate tasks for steps already completed.
-
-```bash
-node process.js --retry
+**Status progression:**
+```
+processing → transcribed → cleaned → extracted → journaled → tasks_done → complete
+                                                                         → skipped (trivial)
+                                  → failed (any step)
 ```
 
-Or process a specific file:
-```bash
-node process.js "/Users/jon/Library/Group Containers/group.com.apple.VoiceMemos.shared/Recordings/20260113 224610.m4a"
-```
-
----
-
-## Where things land
-
-| Artifact | Location |
-|----------|----------|
-| State + transcripts | `~/.pi/agent/soc-processor-state.json` |
-| Source audio | Voice Memos Recordings dir (untouched) |
-| Day One entries | Day One app, journal named `Journal` |
-| Action items | OmniFocus Inbox (no project/dates set) |
-| Logs | `/tmp/soc-processor.log` |
+A `status: failed` entry has `failed_step` and `last_error` fields. Fix the issue (bad API key, OmniFocus not running, etc.) and run `node process.js --retry`.
 
 ---
 
@@ -137,12 +174,38 @@ node process.js "/Users/jon/Library/Group Containers/group.com.apple.VoiceMemos.
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `recordings_dir` | Voice Memos path | Where to watch for new recordings |
-| `state_file` | `~/.pi/agent/soc-processor-state.json` | State file path |
-| `dayone_journal` | `Journal` | Day One journal name |
+| `recordings_dir` | Voice Memos path | Directory to scan for `.m4a` files |
+| `state_file` | `~/.pi/agent/pi-voice-memo-processor-state.json` | Processing state |
+| `dayone_journal` | `Journal` | Day One journal name (must already exist) |
 | `transcription_model` | `google/gemini-2.5-flash` | OpenRouter model for audio transcription |
-| `llm_model` | `google/gemini-2.5-flash` | OpenRouter model for cleanup + extraction |
-| `file_stable_seconds` | `15` | Seconds of stable file size before processing |
-| `min_content_words` | `5` | Word count below which a recording is skipped |
+| `llm_model` | `google/gemini-2.5-flash` | OpenRouter model for cleanup and extraction |
+| `file_stable_seconds` | `15` | Seconds of stable file size before processing begins |
+| `min_content_words` | `5` | Recordings with fewer words are skipped |
 
-All models route through OpenRouter under your ZDR policy.
+All LLM calls route through OpenRouter. Enable ZDR (Zero Data Retention) in your OpenRouter account settings to prevent audio and transcripts from being stored by the provider.
+
+---
+
+## Where things land
+
+| Artifact | Location |
+|----------|----------|
+| Processing state + transcripts | `~/.pi/agent/pi-voice-memo-processor-state.json` |
+| Source audio | Voice Memos recordings dir (never modified) |
+| Day One entries | Day One, journal named `Journal` |
+| Action items | OmniFocus Inbox (no project or due date set) |
+| Logs | `/tmp/pi-voice-memo-processor.log` |
+
+---
+
+## Renaming the project directory
+
+If cloning fresh, use `pi-voice-memo-processor` as the directory name. If you cloned it as `soc-processor`, rename it and reload the launchd agent:
+
+```bash
+cd ~/Documents/Code
+mv soc-processor pi-voice-memo-processor
+launchctl unload ~/Library/LaunchAgents/com.pi-voice-memo-processor.watcher.plist
+cp pi-voice-memo-processor/com.pi-voice-memo-processor.watcher.plist ~/Library/LaunchAgents/
+launchctl load ~/Library/LaunchAgents/com.pi-voice-memo-processor.watcher.plist
+```
