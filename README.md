@@ -195,17 +195,3 @@ All LLM calls route through OpenRouter. Enable ZDR (Zero Data Retention) in your
 | Day One entries | Day One, journal named `Journal` |
 | Action items | OmniFocus Inbox (no project or due date set) |
 | Logs | `/tmp/pi-voice-memo-processor.log` |
-
----
-
-## Renaming the project directory
-
-If cloning fresh, use `pi-voice-memo-processor` as the directory name. If you cloned it as `soc-processor`, rename it and reload the launchd agent:
-
-```bash
-cd ~/Documents/Code
-mv soc-processor pi-voice-memo-processor
-launchctl unload ~/Library/LaunchAgents/com.pi-voice-memo-processor.watcher.plist
-cp pi-voice-memo-processor/com.pi-voice-memo-processor.watcher.plist ~/Library/LaunchAgents/
-launchctl load ~/Library/LaunchAgents/com.pi-voice-memo-processor.watcher.plist
-```
