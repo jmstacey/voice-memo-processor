@@ -1,0 +1,30 @@
+# Secrets / config
+.env
+.env.*
+config.json
+config.local.*
+*.key
+*.pem
+
+# Runtime data (lives outside the repo)
+
+# Audio / transcript fixtures
+*.m4a
+*.mp3
+*.wav
+*.aac
+fixtures/audio/
+
+# Logs / temp
+*.log
+logs/
+tmp/
+.DS_Store
+
+# Dependencies / build
+node_modules/
+dist/
+build/
+.venv/
+__pycache__/
+*.pyc

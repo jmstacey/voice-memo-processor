@@ -1,0 +1,9 @@
+{
+  "recordings_dir": "~/Library/Group Containers/group.com.apple.VoiceMemos.shared/Recordings",
+  "state_file": "~/.pi/agent/soc-processor-state.json",
+  "dayone_journal": "Journal",
+  "transcription_model": "google/gemini-2.5-flash",
+  "llm_model": "google/gemini-2.5-flash",
+  "file_stable_seconds": 15,
+  "min_content_words": 5
+}

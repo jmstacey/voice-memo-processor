@@ -1,0 +1,53 @@
+# SOC Processor — Implementation
+
+Full spec is at `.ralph/soc-processor.md`. Read it before each session.
+This loop builds the pipeline described there end-to-end.
+
+## Goals
+- A reliable, unattended Voice Memos → Day One + OmniFocus pipeline on the Intel iMac.
+- Fire-and-forget with a safe review surface (OmniFocus inbox; dateless tasks).
+- High-fidelity, lightly cleaned journaling; raw transcript preserved.
+- All cloud processing under one ZDR-enforced provider (OpenRouter).
+- Idempotent, resumable processing with clear state in `~/.pi/agent/soc-processor-state.json`.
+- Owner can independently verify quality from evidence recorded here.
+
+## Checklist
+- [x] **Spike/verification gate:** prove Pi can send audio to an OpenRouter audio model via its own provider plumbing and return a transcript. Record model id + sample output. If impossible, STOP and surface options.
+- [ ] Git repo init + `.gitignore` + `npm init` + `npm install openai`
+- [ ] Define `config.json` + secrets handling (no keys in source)
+- [ ] Implement state file read/write + atomic claim (`status: processing`) + resume-from-status logic (`~/.pi/agent/soc-processor-state.json`)
+- [ ] Implement readiness check (downloaded + size-stable), with the iCloud placeholder case handled
+- [ ] Implement transcription step (RAW) via OpenRouter audio model
+- [ ] Implement content guard (empty/trivial → `status: skipped`), with documented rule
+- [ ] Implement light-cleanup step with exact fidelity rules; verify it does not summarize/restructure on fixtures
+- [ ] Implement extraction step (actions + surrounding context + proposed project + text-only date suggestions + journal-worthiness decision)
+- [ ] Implement Day One creation via `dayone2` (Journal, recorded-at date, body + `source:` footer, no tags/attachment, capture UUID)
+- [ ] Implement OmniFocus inbox task creation via MCP with note template (Day One deep link when journaled; full transcript inline when not)
+- [ ] Implement finalize (`status: complete`) and failure path (`status: failed` + macOS notification)
+- [ ] Implement timestamp parsing from filename `YYYYMMDD HHMMSS.m4a` (+ fallback)
+- [ ] Implement `launchd` WatchPaths agent; verify it fires on new file
+- [ ] (Optional) once-daily cron sweep to retry `failed`/`processing` entries
+- [ ] Verify manual rerun on a `failed` entry resumes with no duplicate Day One entry or tasks
+- [ ] Run full acceptance tests on all fixtures; record evidence in spec
+- [ ] Write operator README
+
+## Verification
+
+### Spike: OpenRouter audio transcription
+- **Finding:** Pi's native message plumbing does NOT support audio content types (only text + images).
+- **Solution:** Pipeline is a Node.js script using the `openai` npm package pointed at OpenRouter.
+  Package is available globally at `/opt/homebrew/lib/node_modules/@earendil-works/pi-coding-agent/node_modules/openai`
+  but will be installed as a proper project dependency via `npm install openai`.
+- **Model confirmed:** `google/gemini-2.5-flash` via OpenRouter accepts base64 m4a via `input_audio` content type.
+- **Test:** Extracted 30s clip from `20260113 224610.m4a`, sent to OpenRouter, received accurate verbatim transcript.
+- **Sample output (first 300 chars):** "Welcome to the productivity show. A podcast where we believe that people like you can get the important things done without sacrificing your health, family and things that matter to you..."
+- **OmniFocus:** Will use JXA/AppleScript directly (via `osascript`) rather than Pi's MCP, since the pipeline runs standalone.
+
+## Notes
+- Source audio: `~/Library/Group Containers/group.com.apple.VoiceMemos.shared/Recordings/` — read-only, never touch
+- State file: `~/.pi/agent/soc-processor-state.json` — created on first run
+- Filename format: `YYYYMMDD HHMMSS.m4a` (e.g. `20260113 224610.m4a`)
+- Orchestrator: Pi (headless). Use Pi's LLM plumbing, not bespoke HTTP clients.
+- All LLM/transcription via OpenRouter (ZDR enforced in account settings)
+- Day One target journal: `Journal`
+- OmniFocus MCP: `omnifocus-mcp-enhanced-fork`

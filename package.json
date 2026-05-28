@@ -1,0 +1,16 @@
+{
+  "name": "soc-processor",
+  "version": "1.0.0",
+  "description": "Voice Memos → Day One + OmniFocus pipeline",
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "openai": "^6.39.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  }
+}
