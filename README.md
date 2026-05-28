@@ -10,7 +10,7 @@ Voice Memos recordings sync automatically to the Mac. This pipeline watches for 
 
 - macOS (Intel or Apple Silicon)
 - Node.js ≥ 20
-- [`dayone2` CLI](https://dayoneapp.com/guides/tips-and-tutorials/command-line-interface-cli/) installed (`brew install --cask day-one` installs it)
+- [`dayone` CLI](https://dayoneapp.com/guides/tips-and-tutorials/command-line-interface-cli/) installed (`brew install --cask day-one` installs it)
 - OmniFocus installed
 - OpenRouter API key (set via `OPENROUTER_API_KEY` env var)
 

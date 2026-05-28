@@ -14,7 +14,7 @@ Pipeline code in `lib/pipeline.js`. State at `~/.pi/agent/soc-processor-state.js
 - dayone2: NOT installed
 - OmniFocus: present
 - Recordings dir: `~/Library/Group Containers/group.com.apple.VoiceMemos.shared/Recordings/`
-- NOTE: Day One app must be running for CLI to work (database schema check)
+- NOTE: After a Day One app update, run the app once to migrate its database before using the CLI
 
 ### Available recordings
 - `20230109 164356-9ED47ECE.m4a` — 24 KB (old/short)
@@ -61,5 +61,5 @@ Pipeline code in `lib/pipeline.js`. State at `~/.pi/agent/soc-processor-state.js
 ## Notes
 - Source audio: `~/Library/Group Containers/group.com.apple.VoiceMemos.shared/Recordings/` — read-only, never touch
 - State file: `~/.pi/agent/soc-processor-state.json`
-- Day One app must be open for CLI to work (CoreData schema check on first access)
+- After a Day One app update, open it once to migrate the database — CLI works standalone after that
 - Filename format: `YYYYMMDD HHMMSS.m4a`
