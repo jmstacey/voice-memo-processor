@@ -13,18 +13,18 @@ This loop builds the pipeline described there end-to-end.
 
 ## Checklist
 - [x] **Spike/verification gate:** prove Pi can send audio to an OpenRouter audio model via its own provider plumbing and return a transcript. Record model id + sample output. If impossible, STOP and surface options.
-- [ ] Git repo init + `.gitignore` + `npm init` + `npm install openai`
-- [ ] Define `config.json` + secrets handling (no keys in source)
-- [ ] Implement state file read/write + atomic claim (`status: processing`) + resume-from-status logic (`~/.pi/agent/soc-processor-state.json`)
-- [ ] Implement readiness check (downloaded + size-stable), with the iCloud placeholder case handled
-- [ ] Implement transcription step (RAW) via OpenRouter audio model
-- [ ] Implement content guard (empty/trivial → `status: skipped`), with documented rule
-- [ ] Implement light-cleanup step with exact fidelity rules; verify it does not summarize/restructure on fixtures
-- [ ] Implement extraction step (actions + surrounding context + proposed project + text-only date suggestions + journal-worthiness decision)
-- [ ] Implement Day One creation via `dayone2` (Journal, recorded-at date, body + `source:` footer, no tags/attachment, capture UUID)
-- [ ] Implement OmniFocus inbox task creation via MCP with note template (Day One deep link when journaled; full transcript inline when not)
-- [ ] Implement finalize (`status: complete`) and failure path (`status: failed` + macOS notification)
-- [ ] Implement timestamp parsing from filename `YYYYMMDD HHMMSS.m4a` (+ fallback)
+- [x] Git repo init + `.gitignore` + `npm init` + `npm install openai`
+- [x] Define `config.json` + secrets handling (no keys in source)
+- [x] Implement state file read/write + atomic claim (`status: processing`) + resume-from-status logic (`~/.pi/agent/soc-processor-state.json`)
+- [x] Implement readiness check (downloaded + size-stable), with the iCloud placeholder case handled
+- [x] Implement transcription step (RAW) via OpenRouter audio model
+- [x] Implement content guard (empty/trivial → `status: skipped`), with documented rule
+- [x] Implement light-cleanup step with exact fidelity rules; verify it does not summarize/restructure on fixtures
+- [x] Implement extraction step (actions + surrounding context + proposed project + text-only date suggestions + journal-worthiness decision)
+- [x] Implement Day One creation via `dayone2` (Journal, recorded-at date, body + `source:` footer, no tags/attachment, capture UUID)
+- [x] Implement OmniFocus inbox task creation via JXA/osascript with note template (Day One deep link when journaled; full transcript inline when not)
+- [x] Implement finalize (`status: complete`) and failure path (`status: failed` + macOS notification)
+- [x] Implement timestamp parsing from filename `YYYYMMDD HHMMSS.m4a` (+ fallback)
 - [ ] Implement `launchd` WatchPaths agent; verify it fires on new file
 - [ ] (Optional) once-daily cron sweep to retry `failed`/`processing` entries
 - [ ] Verify manual rerun on a `failed` entry resumes with no duplicate Day One entry or tasks
