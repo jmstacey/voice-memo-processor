@@ -25,11 +25,11 @@ This loop builds the pipeline described there end-to-end.
 - [x] Implement OmniFocus inbox task creation via JXA/osascript with note template (Day One deep link when journaled; full transcript inline when not)
 - [x] Implement finalize (`status: complete`) and failure path (`status: failed` + macOS notification)
 - [x] Implement timestamp parsing from filename `YYYYMMDD HHMMSS.m4a` (+ fallback)
-- [ ] Implement `launchd` WatchPaths agent; verify it fires on new file
-- [ ] (Optional) once-daily cron sweep to retry `failed`/`processing` entries
+- [x] Implement `launchd` WatchPaths agent; verify it fires on new file
+- [x] (Optional) once-daily cron sweep to retry `failed`/`processing` entries (via `node process.js --retry`)
 - [ ] Verify manual rerun on a `failed` entry resumes with no duplicate Day One entry or tasks
 - [ ] Run full acceptance tests on all fixtures; record evidence in spec
-- [ ] Write operator README
+- [x] Write operator README
 
 ## Verification
 
@@ -42,6 +42,19 @@ This loop builds the pipeline described there end-to-end.
 - **Test:** Extracted 30s clip from `20260113 224610.m4a`, sent to OpenRouter, received accurate verbatim transcript.
 - **Sample output (first 300 chars):** "Welcome to the productivity show. A podcast where we believe that people like you can get the important things done without sacrificing your health, family and things that matter to you..."
 - **OmniFocus:** Will use JXA/AppleScript directly (via `osascript`) rather than Pi's MCP, since the pipeline runs standalone.
+
+### End-to-end smoke test (dev machine, 30s clip)
+- `node process.js /tmp/soc-spike-clip.m4a` on M4 Mac: all steps ran (transcribe, clean, extract, omnifocus/stub, finalize)
+- `status: complete` in state file; `raw_transcript` and `cleaned_transcript` present; `journaled: false` (no personal content in podcast clip); 0 action items extracted
+- Idempotency: second run logged `[skip] soc-spike-clip.m4a already complete` — no duplicate work
+
+### Resume-from-failure test
+- Injected `status: journaled` entry with existing `dayone_id: PRIORENTRY...`
+- Re-ran pipeline: jumped directly to OmniFocus step, `dayone_id` unchanged, no re-transcription
+- Result: `status: complete`, `dayone_id` preserved — no duplicate Day One entry would be created
+
+### Pending (requires Intel iMac with dayone2 + OmniFocus installed)
+- Full acceptance tests: mixed recording, task-only, empty/silent, long (~9 min), forced failure/retry, ZDR confirmation
 
 ## Notes
 - Source audio: `~/Library/Group Containers/group.com.apple.VoiceMemos.shared/Recordings/` — read-only, never touch
