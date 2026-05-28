@@ -28,7 +28,7 @@ Pipeline code in `lib/pipeline.js`. State at `~/.pi/agent/soc-processor-state.js
 - [x] Smoke test: Day One entry created via pipeline; UUID `C7749AC62557451BBC204927673687A7` captured correctly
 - [x] Failed-entry resume test: injected `status: failed` + existing `dayone_id`, reran — dayone_id preserved, no duplicate entry, pipeline resumed from OmniFocus step only
 - [x] All 4 recordings processed; per-file outcomes recorded below
-- [ ] Commit fixes + evidence
+- [x] Commit fixes + evidence
 
 ## Verification
 
