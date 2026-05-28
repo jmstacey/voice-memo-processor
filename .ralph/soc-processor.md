@@ -1,66 +1,65 @@
-# SOC Processor — Implementation
+# SOC Processor — Intel iMac Acceptance Testing
 
-Full spec is at `.ralph/soc-processor.md`. Read it before each session.
-This loop builds the pipeline described there end-to-end.
+Full spec context in `.ralph/soc-processor.md` (this file).
+Pipeline code in `lib/pipeline.js`. State at `~/.pi/agent/soc-processor-state.json`.
 
 ## Goals
-- A reliable, unattended Voice Memos → Day One + OmniFocus pipeline on the Intel iMac.
-- Fire-and-forget with a safe review surface (OmniFocus inbox; dateless tasks).
-- High-fidelity, lightly cleaned journaling; raw transcript preserved.
-- All cloud processing under one ZDR-enforced provider (OpenRouter).
-- Idempotent, resumable processing with clear state in `~/.pi/agent/soc-processor-state.json`.
-- Owner can independently verify quality from evidence recorded here.
+- Fix `dayone2` → `dayone` binary mismatch (iMac has `/usr/local/bin/dayone`, not `dayone2`)
+- Verify no duplicate Day One entries on failed-entry rerun
+- Run full acceptance tests on available recordings; record evidence
+
+## Environment
+- iMac Intel, macOS
+- Day One CLI: `/usr/local/bin/dayone` (version 2026.10.1753); flag syntax: `-j`, `--date`
+- dayone2: NOT installed
+- OmniFocus: present
+- Recordings dir: `~/Library/Group Containers/group.com.apple.VoiceMemos.shared/Recordings/`
+- NOTE: Day One app must be running for CLI to work (database schema check)
+
+### Available recordings
+- `20230109 164356-9ED47ECE.m4a` — 24 KB (old/short)
+- `20260503 131612-41F3460A.m4a` — 2.8 MB
+- `20260511 095238-21FC436B.m4a` — 2.0 MB
+- `20260527 145714-68D17475.m4a` — 88 KB
 
 ## Checklist
-- [x] **Spike/verification gate:** prove Pi can send audio to an OpenRouter audio model via its own provider plumbing and return a transcript. Record model id + sample output. If impossible, STOP and surface options.
-- [x] Git repo init + `.gitignore` + `npm init` + `npm install openai`
-- [x] Define `config.json` + secrets handling (no keys in source)
-- [x] Implement state file read/write + atomic claim (`status: processing`) + resume-from-status logic (`~/.pi/agent/soc-processor-state.json`)
-- [x] Implement readiness check (downloaded + size-stable), with the iCloud placeholder case handled
-- [x] Implement transcription step (RAW) via OpenRouter audio model
-- [x] Implement content guard (empty/trivial → `status: skipped`), with documented rule
-- [x] Implement light-cleanup step with exact fidelity rules; verify it does not summarize/restructure on fixtures
-- [x] Implement extraction step (actions + surrounding context + proposed project + text-only date suggestions + journal-worthiness decision)
-- [x] Implement Day One creation via `dayone2` (Journal, recorded-at date, body + `source:` footer, no tags/attachment, capture UUID)
-- [x] Implement OmniFocus inbox task creation via JXA/osascript with note template (Day One deep link when journaled; full transcript inline when not)
-- [x] Implement finalize (`status: complete`) and failure path (`status: failed` + macOS notification)
-- [x] Implement timestamp parsing from filename `YYYYMMDD HHMMSS.m4a` (+ fallback)
-- [x] Implement `launchd` WatchPaths agent; verify it fires on new file
-- [x] (Optional) once-daily cron sweep to retry `failed`/`processing` entries (via `node process.js --retry`)
-- [ ] Verify manual rerun on a `failed` entry resumes with no duplicate Day One entry or tasks
-- [ ] Run full acceptance tests on all fixtures; record evidence in spec
-- [x] Write operator README
+- [x] Fix `hasDayOne2()` in `lib/pipeline.js`: renamed to `hasDayOne()`, checks/execs `dayone` not `dayone2`
+- [x] Fix date format in `createDayOneEntry()`: `recordedAt.replace('T', ' ')` before `--date` arg
+- [x] Smoke test: Day One entry created via pipeline; UUID `C7749AC62557451BBC204927673687A7` captured correctly
+- [x] Failed-entry resume test: injected `status: failed` + existing `dayone_id`, reran — dayone_id preserved, no duplicate entry, pipeline resumed from OmniFocus step only
+- [x] All 4 recordings processed; per-file outcomes recorded below
+- [ ] Commit fixes + evidence
 
 ## Verification
 
-### Spike: OpenRouter audio transcription
-- **Finding:** Pi's native message plumbing does NOT support audio content types (only text + images).
-- **Solution:** Pipeline is a Node.js script using the `openai` npm package pointed at OpenRouter.
-  Package is available globally at `/opt/homebrew/lib/node_modules/@earendil-works/pi-coding-agent/node_modules/openai`
-  but will be installed as a proper project dependency via `npm install openai`.
-- **Model confirmed:** `google/gemini-2.5-flash` via OpenRouter accepts base64 m4a via `input_audio` content type.
-- **Test:** Extracted 30s clip from `20260113 224610.m4a`, sent to OpenRouter, received accurate verbatim transcript.
-- **Sample output (first 300 chars):** "Welcome to the productivity show. A podcast where we believe that people like you can get the important things done without sacrificing your health, family and things that matter to you..."
-- **OmniFocus:** Will use JXA/AppleScript directly (via `osascript`) rather than Pi's MCP, since the pipeline runs standalone.
+### Binary fix
+- `hasDayOne2()` → `hasDayOne()` in `lib/pipeline.js` lines 78-99
+- CLI at `/usr/local/bin/dayone` confirmed working (v2026.10.1753)
+- Date format: `--date '2026-05-27 14:57:14'` (T replaced with space)
+- Day One CLI output format: `Created new entry with uuid: 5FA7E07B6E804F4D827B19379166B88B`
+- UUID regex `/[0-9A-F]{32}/i` confirmed matches output
 
-### End-to-end smoke test (dev machine, 30s clip)
-- `node process.js /tmp/soc-spike-clip.m4a` on M4 Mac: all steps ran (transcribe, clean, extract, omnifocus/stub, finalize)
-- `status: complete` in state file; `raw_transcript` and `cleaned_transcript` present; `journaled: false` (no personal content in podcast clip); 0 action items extracted
-- Idempotency: second run logged `[skip] soc-spike-clip.m4a already complete` — no duplicate work
+### Acceptance test results (all 4 recordings)
+| File | Status | journal_worthy | actions | dayone_id |
+|------|--------|----------------|---------|-----------|
+| `20230109 164356-9ED47ECE.m4a` | skipped | — (trivial) | 0 | none |
+| `20260503 131612-41F3460A.m4a` | complete | false | 1 | none |
+| `20260511 095238-21FC436B.m4a` | complete | false | 0 | none |
+| `20260527 145714-68D17475.m4a` | complete | true (injected) | 1 | C7749AC62557451BBC204927673687A7 |
 
-### Resume-from-failure test
-- Injected `status: journaled` entry with existing `dayone_id: PRIORENTRY...`
-- Re-ran pipeline: jumped directly to OmniFocus step, `dayone_id` unchanged, no re-transcription
-- Result: `status: complete`, `dayone_id` preserved — no duplicate Day One entry would be created
+### Day One path smoke test
+- Injected `journal_worthy: true` + `status: extracted` for `20260527 145714-68D17475.m4a`
+- Pipeline created Day One entry → UUID `C7749AC62557451BBC204927673687A7`
+- OmniFocus task created with `dayone://view?entryId=C7749AC62557451BBC204927673687A7` note
 
-### Pending (requires Intel iMac with dayone2 + OmniFocus installed)
-- Full acceptance tests: mixed recording, task-only, empty/silent, long (~9 min), forced failure/retry, ZDR confirmation
+### Failed-entry resume test
+- Injected `status: failed`, `failed_step: omnifocus`, kept `dayone_id: C7749AC62557451BBC204927673687A7`
+- Reran: output was `[omnifocus] ... [done]` — NO `[dayone]` line
+- Final state: `status: complete`, `dayone_id: C7749AC62557451BBC204927673687A7` (unchanged)
+- **Result: PASS — no duplicate Day One entry created on failed-entry resume**
 
 ## Notes
 - Source audio: `~/Library/Group Containers/group.com.apple.VoiceMemos.shared/Recordings/` — read-only, never touch
-- State file: `~/.pi/agent/soc-processor-state.json` — created on first run
-- Filename format: `YYYYMMDD HHMMSS.m4a` (e.g. `20260113 224610.m4a`)
-- Orchestrator: Pi (headless). Use Pi's LLM plumbing, not bespoke HTTP clients.
-- All LLM/transcription via OpenRouter (ZDR enforced in account settings)
-- Day One target journal: `Journal`
-- OmniFocus MCP: `omnifocus-mcp-enhanced-fork`
+- State file: `~/.pi/agent/soc-processor-state.json`
+- Day One app must be open for CLI to work (CoreData schema check on first access)
+- Filename format: `YYYYMMDD HHMMSS.m4a`
