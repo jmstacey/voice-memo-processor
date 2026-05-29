@@ -3,12 +3,12 @@
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>com.pi-voice-memo-processor.watcher</string>
+    <string>com.voice-memo-processor.watcher</string>
 
     <key>ProgramArguments</key>
     <array>
         <string>/bin/bash</string>
-        <string>/Users/jon/Documents/Code/pi-voice-memo-processor/run.sh</string>
+        <string>/Users/jon/Documents/Code/voice-memo-processor/run.sh</string>
     </array>
 
     <key>WatchPaths</key>
@@ -23,10 +23,10 @@
     </dict>
 
     <key>StandardOutPath</key>
-    <string>/tmp/pi-voice-memo-processor.log</string>
+    <string>/tmp/voice-memo-processor.log</string>
 
     <key>StandardErrorPath</key>
-    <string>/tmp/pi-voice-memo-processor.log</string>
+    <string>/tmp/voice-memo-processor.log</string>
 
     <key>RunAtLoad</key>
     <false/>

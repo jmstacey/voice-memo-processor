@@ -1,4 +1,4 @@
-# pi-voice-memo-processor
+# voice-memo-processor
 
 Unattended pipeline: Voice Memos → Day One journal + OmniFocus inbox tasks.
 
@@ -39,8 +39,8 @@ Voice Memos recordings sync automatically to the Mac via iCloud. This pipeline w
 
 ```bash
 cd ~/Documents/Code
-git clone <repo-url> pi-voice-memo-processor
-cd pi-voice-memo-processor
+git clone <repo-url> voice-memo-processor
+cd voice-memo-processor
 npm install
 ```
 
@@ -66,19 +66,19 @@ Alternatively, set it directly in the launchd plist (step 4 below) — useful if
 
 ### 4. Install the launchd watcher
 
-Open `com.pi-voice-memo-processor.watcher.plist` and replace `REPLACE_WITH_YOUR_KEY` with your actual OpenRouter API key (or delete the `EnvironmentVariables` dict entirely if you set the key in your shell profile).
+Open `com.voice-memo-processor.watcher.plist` and replace `REPLACE_WITH_YOUR_KEY` with your actual OpenRouter API key (or delete the `EnvironmentVariables` dict entirely if you set the key in your shell profile).
 
 Then install:
 
 ```bash
-cp com.pi-voice-memo-processor.watcher.plist ~/Library/LaunchAgents/
-launchctl load ~/Library/LaunchAgents/com.pi-voice-memo-processor.watcher.plist
+cp com.voice-memo-processor.watcher.plist ~/Library/LaunchAgents/
+launchctl load ~/Library/LaunchAgents/com.voice-memo-processor.watcher.plist
 ```
 
 Verify it loaded:
 
 ```bash
-launchctl list | grep pi-voice-memo-processor
+launchctl list | grep voice-memo-processor
 ```
 
 ### 5. Grant OmniFocus automation permission
@@ -114,7 +114,7 @@ node watch.js
 
 **Tail the log:**
 ```bash
-tail -f /tmp/pi-voice-memo-processor.log
+tail -f /tmp/voice-memo-processor.log
 ```
 
 ---
@@ -124,16 +124,16 @@ tail -f /tmp/pi-voice-memo-processor.log
 After any change to the plist:
 
 ```bash
-launchctl unload ~/Library/LaunchAgents/com.pi-voice-memo-processor.watcher.plist
-cp com.pi-voice-memo-processor.watcher.plist ~/Library/LaunchAgents/
-launchctl load ~/Library/LaunchAgents/com.pi-voice-memo-processor.watcher.plist
+launchctl unload ~/Library/LaunchAgents/com.voice-memo-processor.watcher.plist
+cp com.voice-memo-processor.watcher.plist ~/Library/LaunchAgents/
+launchctl load ~/Library/LaunchAgents/com.voice-memo-processor.watcher.plist
 ```
 
 ---
 
 ## State file
 
-All processing state lives in `~/.pi/agent/pi-voice-memo-processor-state.json`. Each recording gets one entry keyed by filename:
+All processing state lives in `~/.pi/agent/voice-memo-processor-state.json`. Each recording gets one entry keyed by filename:
 
 ```json
 {
@@ -175,7 +175,7 @@ A `status: failed` entry has `failed_step` and `last_error` fields. Fix the issu
 | Key | Default | Description |
 |-----|---------|-------------|
 | `recordings_dir` | Voice Memos path | Directory to scan for `.m4a` files |
-| `state_file` | `~/.pi/agent/pi-voice-memo-processor-state.json` | Processing state |
+| `state_file` | `~/.pi/agent/voice-memo-processor-state.json` | Processing state |
 | `dayone_journal` | `Journal` | Day One journal name (must already exist) |
 | `transcription_model` | `google/gemini-2.5-flash` | OpenRouter model for audio transcription |
 | `llm_model` | `google/gemini-2.5-flash` | OpenRouter model for cleanup and extraction |
@@ -190,8 +190,8 @@ All LLM calls route through OpenRouter. Enable ZDR (Zero Data Retention) in your
 
 | Artifact | Location |
 |----------|----------|
-| Processing state + transcripts | `~/.pi/agent/pi-voice-memo-processor-state.json` |
+| Processing state + transcripts | `~/.pi/agent/voice-memo-processor-state.json` |
 | Source audio | Voice Memos recordings dir (never modified) |
 | Day One entries | Day One, journal named `Journal` |
 | Action items | OmniFocus Inbox (no project or due date set) |
-| Logs | `/tmp/pi-voice-memo-processor.log` |
+| Logs | `/tmp/voice-memo-processor.log` |
