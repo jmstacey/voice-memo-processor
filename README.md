@@ -66,6 +66,14 @@ Alternatively, set it directly in the launchd plist (step 4 below) — useful if
 
 ### 4. Install the launchd watcher
 
+Copy the launcher wrapper into Application Support (launchd is happier running from there):
+
+```bash
+mkdir -p "$HOME/Library/Application Support/voice-memo-processor"
+cp run.sh "$HOME/Library/Application Support/voice-memo-processor/run.sh"
+chmod 755 "$HOME/Library/Application Support/voice-memo-processor/run.sh"
+```
+
 Open `com.voice-memo-processor.watcher.plist` and replace `REPLACE_WITH_YOUR_KEY` with your actual OpenRouter API key (or delete the `EnvironmentVariables` dict entirely if you set the key in your shell profile).
 
 Then install:
@@ -121,10 +129,11 @@ tail -f /tmp/voice-memo-processor.log
 
 ## Updating the launchd agent
 
-After any change to the plist:
+After any change to the plist or launcher wrapper:
 
 ```bash
 launchctl unload ~/Library/LaunchAgents/com.voice-memo-processor.watcher.plist
+cp run.sh "$HOME/Library/Application Support/voice-memo-processor/run.sh"
 cp com.voice-memo-processor.watcher.plist ~/Library/LaunchAgents/
 launchctl load ~/Library/LaunchAgents/com.voice-memo-processor.watcher.plist
 ```
