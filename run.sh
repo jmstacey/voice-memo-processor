@@ -1,12 +1,15 @@
 #!/bin/bash
 # Locate the repo from the script location when run in-place.
-# If the launcher copy lives in ~/Library/Application Support, fall back
-# to the checked-out repo path.
+# If the launcher copy lives in ~/Library/Application Support, read the
+# repo path written by install.sh (repo-path.txt).
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 if [ -f "$SCRIPT_DIR/watch.js" ]; then
   REPO_DIR="$SCRIPT_DIR"
+elif [ -f "$SCRIPT_DIR/repo-path.txt" ]; then
+  REPO_DIR="$(cat "$SCRIPT_DIR/repo-path.txt")"
 else
-  REPO_DIR="/Users/jon/Documents/Code/voice-memo-processor"
+  echo "voice-memo-processor: repo not found; rerun install.sh" >&2
+  exit 1
 fi
 
 # Locate node across Homebrew install locations (Apple Silicon vs Intel)

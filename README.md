@@ -10,7 +10,7 @@ Voice Memos recordings sync automatically to the Mac via iCloud. This pipeline w
 
 1. **Trigger** — a launchd `WatchPaths` agent fires whenever the Voice Memos recordings directory changes.
 2. **Readiness check** — waits for the file to finish downloading from iCloud and stabilise in size.
-3. **Transcription** — the raw audio is sent to OpenRouter (Gemini 2.5 Flash) and returned as a verbatim transcript.
+3. **Transcription** — the raw audio is sent to OpenRouter’s audio transcriptions API (Whisper Large V3) and returned as a verbatim transcript.
 4. **Content guard** — recordings with fewer than 5 words are skipped silently.
 5. **Cleanup** — a second LLM pass removes filler words and transcription errors without restructuring the text.
 6. **Extraction** — the LLM decides whether the recording is journal-worthy and extracts any action items (title, context, proposed project, stated dates).
@@ -71,19 +71,28 @@ launchctl setenv OPENROUTER_API_KEY "$OPENROUTER_API_KEY"
 
 ### 4. Install the launchd watcher
 
-Copy the launcher wrapper into Application Support (launchd is happier running from there):
+Run the install script from the repo root:
+
+```bash
+./install.sh
+```
+
+It copies:
+- `run.sh` → `~/Library/Application Support/voice-memo-processor/run.sh`
+- `repo-path.txt` → `~/Library/Application Support/voice-memo-processor/repo-path.txt`
+- `com.voice-memo-processor.watcher.plist` → `~/Library/LaunchAgents/com.voice-memo-processor.watcher.plist`
+
+Then it reloads the launch agent.
+To remove everything later, run `./install.sh --uninstall`.
+
+
+If you prefer to do it manually:
 
 ```bash
 mkdir -p "$HOME/Library/Application Support/voice-memo-processor"
 cp run.sh "$HOME/Library/Application Support/voice-memo-processor/run.sh"
+printf '%s\n' "$(pwd)" > "$HOME/Library/Application Support/voice-memo-processor/repo-path.txt"
 chmod 755 "$HOME/Library/Application Support/voice-memo-processor/run.sh"
-```
-
-Open `com.voice-memo-processor.watcher.plist` and make sure `ProgramArguments` points at the Application Support copy of `run.sh`.
-
-Then install:
-
-```bash
 cp com.voice-memo-processor.watcher.plist ~/Library/LaunchAgents/
 launchctl load ~/Library/LaunchAgents/com.voice-memo-processor.watcher.plist
 ```
@@ -94,7 +103,11 @@ Verify it loaded:
 launchctl list | grep voice-memo-processor
 ```
 
-### 5. Grant OmniFocus automation permission
+### 5. Grant Full Disk Access
+
+If macOS blocks the watcher from reading Voice Memos or writing state/logs, add `/bin/bash` and the Node binary used by the agent (`/opt/homebrew/bin/node` or `/usr/local/bin/node`) to **Privacy & Security → Full Disk Access**. If you run the installer from Terminal or iTerm, add that app too.
+
+### 6. Grant OmniFocus automation permission
 
 The first time the pipeline tries to create an OmniFocus task, macOS will show a permission prompt — click **Allow**. If it doesn't appear automatically, trigger it manually:
 
@@ -134,13 +147,10 @@ tail -f /tmp/voice-memo-processor.log
 
 ## Updating the launchd agent
 
-After any change to the plist or launcher wrapper:
+After any change to the plist or launcher wrapper, rerun:
 
 ```bash
-launchctl unload ~/Library/LaunchAgents/com.voice-memo-processor.watcher.plist
-cp run.sh "$HOME/Library/Application Support/voice-memo-processor/run.sh"
-cp com.voice-memo-processor.watcher.plist ~/Library/LaunchAgents/
-launchctl load ~/Library/LaunchAgents/com.voice-memo-processor.watcher.plist
+./install.sh
 ```
 
 ---
@@ -191,12 +201,12 @@ A `status: failed` entry has `failed_step` and `last_error` fields. Fix the issu
 | `recordings_dir` | Voice Memos path | Directory to scan for `.m4a` files |
 | `state_file` | `~/.pi/agent/voice-memo-processor-state.json` | Processing state |
 | `dayone_journal` | `Journal` | Day One journal name (must already exist) |
-| `transcription_model` | `google/gemini-2.5-flash` | OpenRouter model for audio transcription |
-| `llm_model` | `google/gemini-2.5-flash` | OpenRouter model for cleanup and extraction |
+| `transcription_model` | `openai/whisper-large-v3` | OpenRouter model for audio transcription |
+| `llm_model` | `deepseek/deepseek-v4-flash` | OpenRouter model for cleanup and extraction |
 | `file_stable_seconds` | `15` | Seconds of stable file size before processing begins |
 | `min_content_words` | `5` | Recordings with fewer words are skipped |
 
-All LLM calls route through OpenRouter. Enable ZDR (Zero Data Retention) in your OpenRouter account settings to prevent audio and transcripts from being stored by the provider.
+Transcription uses OpenRouter’s audio transcriptions endpoint; cleanup/extraction use OpenRouter chat completions. Enable ZDR (Zero Data Retention) in your OpenRouter account settings to prevent audio and transcripts from being stored by the provider.
 
 ---
 
