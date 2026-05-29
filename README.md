@@ -23,13 +23,14 @@ Voice Memos recordings sync automatically to the Mac via iCloud. This pipeline w
 ## Requirements
 
 - macOS (Intel or Apple Silicon)
+- Recommended: turn off iCloud Drive optimization so Voice Memos recordings stay available locally and the watcher can read them reliably
 - Node.js ≥ 20
 - Day One app + [`dayone` CLI](https://dayoneapp.com/guides/tips-and-tutorials/command-line-interface-cli/) — install the CLI once with:
   ```bash
   sudo bash /Applications/Day\ One.app/Contents/Resources/install_cli.sh
   ```
 - OmniFocus
-- An [OpenRouter](https://openrouter.ai) account with ZDR enabled and an API key
+- An [OpenRouter](https://openrouter.ai) account and an API key
 
 ---
 
@@ -84,8 +85,6 @@ It copies:
 
 Then it reloads the launch agent.
 To remove everything later, run `./install.sh --uninstall`.
-
-
 If you prefer to do it manually:
 
 ```bash
@@ -123,9 +122,9 @@ Then grant access in **System Settings → Privacy & Security → Automation**.
 
 The watcher runs automatically. These commands are for manual use and debugging:
 
-**Process a single file:**
+**Process a single file (example):**
 ```bash
-node process.js "/Users/jon/Library/Group Containers/group.com.apple.VoiceMemos.shared/Recordings/20260113 224610.m4a"
+node process.js "~/Library/Group Containers/group.com.apple.VoiceMemos.shared/Recordings/20260113 224610.m4a"
 ```
 
 **Retry all failed or stuck entries:**
@@ -141,16 +140,6 @@ node watch.js
 **Tail the log:**
 ```bash
 tail -f /tmp/voice-memo-processor.log
-```
-
----
-
-## Updating the launchd agent
-
-After any change to the plist or launcher wrapper, rerun:
-
-```bash
-./install.sh
 ```
 
 ---
@@ -219,3 +208,11 @@ Transcription uses OpenRouter’s audio transcriptions endpoint; cleanup/extract
 | Day One entries | Day One, journal named `Journal` |
 | Action items | OmniFocus Inbox (no project or due date set) |
 | Logs | `/tmp/voice-memo-processor.log` |
+
+---
+
+## License
+
+Copyright (c) 2026 Jon Stacey
+
+MIT License

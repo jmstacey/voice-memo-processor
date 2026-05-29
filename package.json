@@ -4,7 +4,7 @@
   "description": "Voice Memos \u2192 Day One + OmniFocus pipeline",
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "type": "module",
   "dependencies": {
     "openai": "^6.39.0"
