@@ -21,6 +21,14 @@ logs/
 tmp/
 .DS_Store
 
+# Local automation / agent artifacts
+.ralph/
+
+# Editor / backup files
+*.swp
+*.swo
+*~
+
 # Dependencies / build
 node_modules/
 dist/
