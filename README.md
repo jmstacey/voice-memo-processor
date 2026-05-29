@@ -55,14 +55,19 @@ The defaults work out of the box. Edit `config.json` only if you need to change 
 
 ### 3. Set your OpenRouter API key
 
-Add it to your shell profile so it's available in all contexts:
+Set `OPENROUTER_API_KEY` in your shell and export it into launchd:
+
+Add this to `~/.zshrc` (or your shell profile):
 
 ```bash
-echo 'export OPENROUTER_API_KEY="sk-or-..."' >> ~/.zshrc
-source ~/.zshrc
+export OPENROUTER_API_KEY="sk-or-..."
 ```
 
-Alternatively, set it directly in the launchd plist (step 4 below) — useful if you don't want it in your shell environment.
+Then export it to launchd before loading the agent:
+
+```bash
+launchctl setenv OPENROUTER_API_KEY "$OPENROUTER_API_KEY"
+```
 
 ### 4. Install the launchd watcher
 
@@ -74,7 +79,7 @@ cp run.sh "$HOME/Library/Application Support/voice-memo-processor/run.sh"
 chmod 755 "$HOME/Library/Application Support/voice-memo-processor/run.sh"
 ```
 
-Open `com.voice-memo-processor.watcher.plist` and replace `REPLACE_WITH_YOUR_KEY` with your actual OpenRouter API key (or delete the `EnvironmentVariables` dict entirely if you set the key in your shell profile).
+Open `com.voice-memo-processor.watcher.plist` and make sure `ProgramArguments` points at the Application Support copy of `run.sh`.
 
 Then install:
 
